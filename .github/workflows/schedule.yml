@@ -48,10 +48,9 @@ jobs:
                 `O \`LINKEDIN_ACCESS_TOKEN\` expira em **${days} dias**.`,
                 '',
                 '**Renovar:**',
-                '1. Rode `python3 scripts/get_linkedin_token.py` localmente',
-                '2. Copie o novo `ACCESS_TOKEN` impresso',
-                '3. Atualize o secret `LINKEDIN_ACCESS_TOKEN` em:',
-                '   Settings > Secrets > Actions > LINKEDIN_ACCESS_TOKEN',
+                '1. Preferencial: rode o workflow `Renew LinkedIn Token` (Actions → Run workflow)',
+                '2. Fallback: `python3 scripts/get_linkedin_token.py` e atualize',
+                '   `LINKEDIN_ACCESS_TOKEN` + `LINKEDIN_REFRESH_TOKEN` nos secrets',
               ].join('\n'),
               labels: ['maintenance'],
             });

@@ -53,7 +53,11 @@ def main():
         "client_secret": CLIENT_SECRET,
     }, timeout=30)
     r.raise_for_status()
-    tok = r.json()["access_token"]
+    payload = r.json()
+    tok = payload["access_token"]
+    refresh = payload.get("refresh_token", "")
+    expires_in = payload.get("expires_in")
+    refresh_expires_in = payload.get("refresh_token_expires_in")
 
     person_id = None
     try:
@@ -75,9 +79,16 @@ def main():
     person_urn = f"urn:li:person:{person_id}"
     print("\n=============================")
     print("ACCESS_TOKEN:", tok)
+    if refresh:
+        print("REFRESH_TOKEN:", refresh)
     print("LINKEDIN_MEMBER_URN:", person_urn)
+    if expires_in:
+        print(f"ACCESS_EXPIRES_IN_DAYS: ~{int(expires_in / 86400)}")
+    if refresh_expires_in:
+        print(f"REFRESH_EXPIRES_IN_DAYS: ~{int(refresh_expires_in / 86400)}")
     print("=============================")
     print("Copie os valores acima e adicione nos segredos do GitHub Actions.")
+    print("Secrets: LINKEDIN_ACCESS_TOKEN, LINKEDIN_REFRESH_TOKEN, LINKEDIN_MEMBER_URN")
 
 
 if __name__ == "__main__":

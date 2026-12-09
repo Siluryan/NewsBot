@@ -1,0 +1,53 @@
+name: Renew LinkedIn Token
+
+on:
+  schedule:
+    # Dia 1 de cada mês às 09:00 UTC (~30 dias; token vale ~60)
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install requests PyNaCl
+
+      - name: Renovar access token via refresh_token
+        id: refresh
+        env:
+          LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
+          LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
+          LINKEDIN_REFRESH_TOKEN: ${{ secrets.LINKEDIN_REFRESH_TOKEN }}
+          GITHUB_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/refresh_linkedin_token.py
+
+      - name: Abrir issue se a renovacao falhar
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: 'Falha na renovacao automatica do token LinkedIn',
+              body: [
+                'O workflow `Renew LinkedIn Token` falhou.',
+                '',
+                '**Fallback manual:**',
+                '1. Rode `python3 scripts/get_linkedin_token.py` localmente',
+                '2. Atualize os secrets `LINKEDIN_ACCESS_TOKEN` e `LINKEDIN_REFRESH_TOKEN`',
+                `3. Veja o run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`,
+              ].join('\n'),
+              labels: ['maintenance'],
+            });

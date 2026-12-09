@@ -72,31 +72,30 @@ Edite `newsbot/sources.yml`:
 
 | Secret | Descrição |
 |---|---|
-| `LINKEDIN_ACCESS_TOKEN` | Token OAuth gerado pelo `scripts/get_linkedin_token.py` |
+| `LINKEDIN_ACCESS_TOKEN` | Token OAuth (~60 dias) |
+| `LINKEDIN_REFRESH_TOKEN` | Refresh token (~365 dias) gerado pelo `scripts/get_linkedin_token.py` |
 | `LINKEDIN_MEMBER_URN` | `urn:li:person:ID` |
 | `LINKEDIN_CLIENT_ID` | Client ID do app no LinkedIn Developers |
 | `LINKEDIN_CLIENT_SECRET` | Client Secret do app |
 | `GROQ_API_KEY` | Chave Groq (gratuita) |
 | `GROQ_MODEL` | (opcional) modelo Groq, padrão: `llama-3.3-70b-versatile` |
 | `OPENAI_API_KEY` | Chave OpenAI usada como fallback |
-| `GH_PAT` | PAT do GitHub com permissão `secrets:write` |
+| `GH_PAT` | PAT do GitHub com permissão `secrets:write` (usado na renovação automática) |
 
 #### Workflows
 
 | Workflow | Arquivo | Quando roda |
 |---|---|---|
 | Publicar post | `schedule.yml` | Dias úteis às 12:00 UTC |
-| Renovar token | `renew_token.yml` | Dia 1 a cada 2 meses (+ manual) |
-| Lembrete de token | `token_reminder.yml` | Dia 1 de cada mês |
+| Renovar token | `renew_token.yml` | Dia 1 de cada mês (+ manual) |
 
 #### Renovação automática de token
 
-O workflow `renew_token.yml` sobe um browser Chromium headless, faz login no LinkedIn, completa o OAuth e atualiza o secret `LINKEDIN_ACCESS_TOKEN` automaticamente.
+O workflow `renew_token.yml` usa o `LINKEDIN_REFRESH_TOKEN` para obter um novo `LINKEDIN_ACCESS_TOKEN` e atualiza o secret no GitHub via `GH_PAT`. Não precisa de login/senha nem Playwright.
 
-Se falhar (2FA, CAPTCHA, senha alterada):
+Se falhar (refresh expirado ou revogado):
 1. Rode `python3 scripts/get_linkedin_token.py` localmente
-2. Copie o `ACCESS_TOKEN` impresso
-3. Atualize o secret `LINKEDIN_ACCESS_TOKEN` em Settings → Secrets
+2. Atualize `LINKEDIN_ACCESS_TOKEN` e `LINKEDIN_REFRESH_TOKEN` em Settings → Secrets
 
 ---
 
@@ -117,8 +116,9 @@ newsbot/
 └── sources.yml           feeds RSS e palavras-chave
 
 scripts/
-├── get_linkedin_token.py      obtém token OAuth inicial
-├── auto_renew_token.py        renovação headless via Playwright
+├── get_linkedin_token.py      obtém access + refresh token (OAuth)
+├── refresh_linkedin_token.py  renova access token via refresh_token
+├── auto_renew_token.py        fallback headless via Playwright
 ├── validate_linkedin_token.py valida e verifica expiração do token
 └── update_github_secret.py    atualiza secret via GitHub API
 
